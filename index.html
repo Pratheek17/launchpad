@@ -99,12 +99,16 @@
       color: inherit;
       position: relative;
       -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
     }
 
     .card:active {
       transform: scale(0.97);
       background: var(--surface-hover);
     }
+
+    a.card { display: flex; }
 
     .card-icon {
       width: 44px;
@@ -274,11 +278,11 @@
   <div class="refresh-hint">Pull to refresh in browser &middot; Status checks every 30s</div>
 
   <!-- Settings / Setup overlay -->
-  <div class="overlay hidden" id="overlay">
+  <div class="overlay hidden" id="overlay" onclick="if(event.target===this)hideSettings()">
     <div class="modal">
       <h2 id="modalTitle">Setup</h2>
       <p id="modalDesc">Enter your Tailscale IP address to connect to local services.</p>
-      <input type="text" id="ipInput" placeholder="100.x.y.z" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="ipInput" placeholder="100.x.y.z" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter')saveIP()">
       <div class="modal-actions" id="modalActions">
         <button class="btn-primary" onclick="saveIP()">Save</button>
       </div>
@@ -286,7 +290,8 @@
   </div>
 
 <script>
-const PROJECTS = [
+// Exposed on window for testability
+const PROJECTS = window.PROJECTS = [
   {
     id: 'home-brain',
     name: 'Home Brain',
@@ -325,7 +330,7 @@ const PROJECTS = [
     desc: 'Tasting journal & discovery',
     url: 'https://pratheek17.github.io/dram',
     local: false,
-    icon: `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 11l1.5-6h7L17 11M7 11h10M7 11l1 7h8l1-7"/></svg>`
+    icon: `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l2 2 4-4"/></svg>`
   },
   {
     id: 'trip-guide',
@@ -343,7 +348,7 @@ function getIP() {
   return localStorage.getItem('tailscale_ip') || '';
 }
 
-function getURL(project) {
+const getURL = window.getURL = function(project) {
   if (!project.local) return project.url;
   const ip = getIP();
   if (!ip) return '#';
@@ -352,28 +357,34 @@ function getURL(project) {
 
 function renderGrid() {
   const grid = document.getElementById('grid');
-  grid.innerHTML = PROJECTS.map(p => `
-    <div class="card" data-id="${p.id}" onclick="openProject('${p.id}')">
+  grid.innerHTML = PROJECTS.map(p => {
+    const url = getURL(p);
+    // Use <a> tags for reliable opening on iOS standalone PWA
+    // window.open is blocked in iOS standalone mode
+    return `
+    <a class="card" data-id="${p.id}" href="${url}" target="_blank" rel="noopener"
+       onclick="return handleCardClick(event, '${p.id}')">
       <div class="card-status" id="status-${p.id}"></div>
       <div class="card-icon">${p.icon}</div>
       <div>
         <div class="card-label">${p.name}</div>
         <div class="card-desc">${p.desc}</div>
       </div>
-    </div>
-  `).join('');
+    </a>`;
+  }).join('');
 }
 
-function openProject(id) {
+function handleCardClick(event, id) {
   const project = PROJECTS.find(p => p.id === id);
-  if (!project) return;
+  if (!project) return false;
   const url = getURL(project);
   if (url === '#') {
+    event.preventDefault();
     showSettings();
-    return;
+    return false;
   }
-  // Force open in Safari/browser instead of staying in PWA webview
-  window.open(url, '_blank');
+  // Let the <a> tag handle navigation naturally
+  return true;
 }
 
 async function checkStatus(project) {
@@ -441,7 +452,13 @@ function saveIP() {
   if (!ip) return;
   localStorage.setItem('tailscale_ip', ip);
   hideSettings();
+  // Re-render cards so <a> hrefs update with new IP
+  renderGrid();
   checkAllStatus();
+  // Start status polling if not already running
+  if (!statusInterval) {
+    statusInterval = setInterval(checkAllStatus, 30000);
+  }
 }
 
 // Init
