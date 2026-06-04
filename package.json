@@ -1,0 +1,27 @@
+{
+  "name": "launchpad",
+  "version": "1.0.0",
+  "description": "",
+  "main": "sw.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test --test-force-exit --test-timeout 120000 tests/launchpad.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pratheek17/launchpad.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Pratheek17/launchpad/issues"
+  },
+  "homepage": "https://github.com/Pratheek17/launchpad#readme",
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}
