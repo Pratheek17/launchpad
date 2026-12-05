@@ -168,9 +168,9 @@ describe('Project cards', () => {
     dom.window.renderGrid();
   });
 
-  it('renders 6 project cards', () => {
+  it('renders 7 project cards', () => {
     const cards = doc.querySelectorAll('.card');
-    assert.equal(cards.length, 6);
+    assert.equal(cards.length, 7);
   });
 
   it('all cards are <a> tags (not divs) for iOS PWA compatibility', () => {
@@ -386,8 +386,8 @@ describe('Project data', () => {
     projects = dom.window.PROJECTS;
   });
 
-  it('has exactly 6 projects', () => {
-    assert.equal(projects.length, 6);
+  it('has exactly 7 projects', () => {
+    assert.equal(projects.length, 7);
   });
 
   it('each project has required fields', () => {
@@ -499,7 +499,7 @@ describe('CSS and responsive design', () => {
   });
 
   it('has card icon color styles for each project', () => {
-    const expectedIds = ['home-brain', 'rt', 'jarvis', 'mf-dashboard', 'dram', 'trip-guide'];
+    const expectedIds = ['home-brain', 'rt', 'jarvis', 'mf-dashboard', 'dram', 'trip-guide', 'jellykit'];
     for (const id of expectedIds) {
       assert.ok(html.includes(`data-id="${id}"]`), `should have color style for ${id}`);
     }
